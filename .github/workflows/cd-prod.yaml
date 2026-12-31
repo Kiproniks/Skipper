@@ -1,0 +1,138 @@
+name: Deploy backend to production
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  resolve-image:
+    name: Resolve release image
+    if: ${{ !github.event.release.prerelease }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    permissions:
+      contents: read
+      packages: read
+
+    outputs:
+      image: ${{ steps.image.outputs.image }}
+
+    steps:
+      - name: Checkout release commit
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verify the release commit is on main
+        run: |
+          if ! git merge-base --is-ancestor HEAD origin/main; then
+            echo "::error::The release tag must point to a commit on main"
+            exit 1
+          fi
+
+      - name: Login to GHCR
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+
+      - name: Resolve the tested image by digest
+        id: image
+        run: |
+          image_name="ghcr.io/${GITHUB_REPOSITORY,,}"
+          image_tag="$image_name:sha-$GITHUB_SHA"
+
+          if ! manifest=$(docker buildx imagetools inspect "$image_tag" --format '{{json .Manifest}}'); then
+            echo "::error::Image $image_tag is unavailable. Wait for the main CI and CD to publish it, then rerun the workflow."
+            exit 1
+          fi
+
+          digest=$(jq -er '.digest | select(test("^sha256:[0-9a-f]{64}$"))' <<< "$manifest")
+          echo "image=$image_name@$digest" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    name: Deploy production backend
+    needs: resolve-image
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    concurrency:
+      group: skipper-production
+      cancel-in-progress: false
+
+    steps:
+      - name: Check production SSH fingerprint
+        env:
+          SSH_HOST_FINGERPRINT: ${{ vars.PROD_SSH_HOST_FINGERPRINT }}
+        run: ': "${SSH_HOST_FINGERPRINT:?Set the PROD_SSH_HOST_FINGERPRINT Actions variable}"'
+
+      - name: Deploy release over SSH
+        uses: appleboy/ssh-action@v1
+        env:
+          BACKEND_IMAGE: ${{ needs.resolve-image.outputs.image }}
+          POSTGRES_MIGRATION_PASSWORD: ${{ secrets.PROD_POSTGRES_MIGRATION_PASSWORD }}
+        with:
+          host: ${{ secrets.PROD_SSH_HOST }}
+          username: ${{ secrets.PROD_SSH_USER }}
+          key: ${{ secrets.PROD_SSH_PRIVATE_KEY }}
+          fingerprint: ${{ vars.PROD_SSH_HOST_FINGERPRINT }}
+          envs: BACKEND_IMAGE,POSTGRES_MIGRATION_PASSWORD
+          command_timeout: 12m
+          script: |
+            set -eu
+            : "${BACKEND_IMAGE:?Release image is required}"
+            : "${POSTGRES_MIGRATION_PASSWORD:?Set the PROD_POSTGRES_MIGRATION_PASSWORD Actions secret}"
+            export BACKEND_IMAGE
+
+            cd /opt/skipper-prod
+            exec 9>>.deploy.lock
+            flock -w 120 9
+
+            prod_compose() {
+              docker compose -p skipper-prod --env-file .env -f docker-compose.yml "$@"
+            }
+
+            trap 'if [ "$?" -ne 0 ]; then
+              prod_compose ps -a || true
+              prod_compose logs --tail=100 skipper_backend postgres || true
+            fi' EXIT
+
+            prod_compose config --quiet
+            if ! grep -q '^BACKEND_IMAGE=' .env; then
+              echo "Set BACKEND_IMAGE in the production .env"
+              exit 1
+            fi
+
+            docker pull "$BACKEND_IMAGE"
+            prod_compose up -d --no-deps --no-recreate --wait --wait-timeout 90 postgres
+
+            backend_role=$(prod_compose run --rm --no-deps -T --pull never \
+              --entrypoint printenv skipper_backend DB_USER)
+            : "${backend_role:?Set DB_USER in the production .env.backend}"
+
+            grants=$(prod_compose run --rm --no-deps -T --pull never \
+              --entrypoint cat skipper_backend /app/grant_backend_access.sql)
+
+            DB_USER=postgres DB_PASS="$POSTGRES_MIGRATION_PASSWORD" \
+              prod_compose run --rm --no-deps -T --pull never \
+                -e DB_USER -e DB_PASS --entrypoint /app/migrate skipper_backend
+            unset POSTGRES_MIGRATION_PASSWORD
+
+            printf '%s\n' "$grants" | prod_compose exec -T --user postgres postgres sh -ec '
+              exec psql -X --set ON_ERROR_STOP=1 --single-transaction --file=- \
+                --set "backend_role=$1" --set "database=$POSTGRES_DB" \
+                --username "$POSTGRES_USER" --dbname "$POSTGRES_DB"
+            ' sh "$backend_role"
+
+            prod_compose up -d --no-deps --pull never skipper_backend
+            curl --fail --silent --show-error --retry 20 --retry-all-errors \
+              --retry-delay 3 --retry-max-time 120 --max-time 3 \
+              http://127.0.0.1:8002/health
+
+            sed -i "s|^BACKEND_IMAGE=.*|BACKEND_IMAGE=$BACKEND_IMAGE|" .env
+            echo "Production backend deployed with $BACKEND_IMAGE"

@@ -1,0 +1,136 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - name: Download dependencies
+        run: go mod download
+
+      - name: Go vet
+        run: go vet ./...
+
+      - name: Build Go project
+        run: go build ./...
+
+      - name: Build Docker image
+        run: docker build -f deployment/BackDockerfile -t skipper-backend:ci .
+        
+      - name: Save Docker image
+        run: docker save skipper-backend:ci -o skipper-image.tar
+
+      - name: Upload Docker image
+        uses: actions/upload-artifact@v7
+        with:
+          name: skipper-image
+          path: skipper-image.tar
+          retention-days: 1
+          if-no-files-found: error
+
+  test:
+    name: Health check
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Download Docker image
+        uses: actions/download-artifact@v8
+        with:
+          name: skipper-image
+
+      - name: Load Docker image
+        run: docker load -i skipper-image.tar
+
+      - name: Start PostgreSQL
+        run: |
+          set -a
+          source .env.example
+          set +a
+
+          docker network create skipper-ci
+
+          docker run -d \
+            --name skipper-ci-postgres \
+            --network skipper-ci \
+            -e POSTGRES_DB="${DB_NAME:?DB_NAME must be set in .env.example}" \
+            -e POSTGRES_USER="${DB_USER:?DB_USER must be set in .env.example}" \
+            -e POSTGRES_PASSWORD="${DB_PASS:?DB_PASS must be set in .env.example}" \
+            postgres:17-alpine
+
+          for attempt in {1..30}; do
+            if docker exec skipper-ci-postgres sh -c 'pg_isready -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'; then
+              exit 0
+            fi
+            sleep 2
+          done
+
+          echo "PostgreSQL did not become ready"
+          exit 1
+
+      - name: Apply database migrations
+        run: |
+          docker run --rm \
+            --network skipper-ci \
+            --env-file .env.example \
+            -e DB_HOST=skipper-ci-postgres \
+            -e DB_PORT=5432 \
+            --entrypoint /app/migrate \
+            skipper-backend:ci
+
+      - name: Start backend
+        run: |
+          docker run -d \
+            --name skipper-ci \
+            --network skipper-ci \
+            -p 127.0.0.1:8001:8001 \
+            --env-file .env.example \
+            -e DB_HOST=skipper-ci-postgres \
+            -e DB_PORT=5432 \
+            -e S3_CHECK_BUCKETS_ON_STARTUP=false \
+            skipper-backend:ci
+
+      - name: Check health endpoint
+        run: |
+          curl \
+            --fail-with-body \
+            --retry 5 \
+            --retry-all-errors \
+            --retry-delay 2 \
+            --retry-connrefused \
+            --max-time 2 \
+            http://127.0.0.1:8001/health
+
+      - name: Backend diagnostics
+        if: always()
+        run: |
+          docker ps -a --filter name=skipper-ci
+          if docker container inspect skipper-ci > /dev/null 2>&1; then
+            docker logs --tail=100 skipper-ci
+          fi
+          if docker container inspect skipper-ci-postgres > /dev/null 2>&1; then
+            docker logs --tail=100 skipper-ci-postgres
+          fi

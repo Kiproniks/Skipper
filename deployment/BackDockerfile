@@ -1,0 +1,32 @@
+FROM golang:1.27-alpine AS builder
+
+WORKDIR /app
+
+RUN CGO_ENABLED=0 GOBIN=/app/bin go install \
+    -tags=no_clickhouse,no_libsql,no_mssql,no_mysql,no_sqlite3,no_vertica,no_ydb \
+    github.com/pressly/goose/v3/cmd/goose@v3.28.0
+
+COPY go.mod go.sum ./
+RUN go mod download
+
+COPY . .
+RUN CGO_ENABLED=0 GOOS=linux go build -o /app/server ./cmd/api
+
+FROM alpine:3.23
+
+RUN addgroup -S skipper && adduser -S -G skipper skipper-back
+
+WORKDIR /app
+
+COPY --from=builder /app/server ./server
+COPY --from=builder /app/bin/goose /usr/local/bin/goose
+COPY migrations ./migrations
+COPY --chmod=755 deployment/migrate.sh ./migrate
+COPY deployment/grant_backend_access.sql ./grant_backend_access.sql
+
+RUN chmod 755 /app /app/server
+
+EXPOSE 8001
+
+USER skipper-back
+CMD ["./server"]

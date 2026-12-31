@@ -1,0 +1,135 @@
+name: CD
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push'
+
+    permissions:
+      contents: read
+      actions: read
+      packages: write
+
+    env:
+      IMAGE_NAME: ghcr.io/${{ github.repository }}
+      IMAGE_TAG: sha-${{ github.event.workflow_run.head_sha }}
+
+    steps:
+      - name: Download Docker image
+        uses: actions/download-artifact@v8
+        with:
+          name: skipper-image
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: ${{ runner.temp }}/skipper-image
+
+      - name: Load Docker image
+        run: docker load -i "$RUNNER_TEMP/skipper-image/skipper-image.tar"
+
+      - name: Give image name
+        run: docker tag skipper-backend:ci "$IMAGE_NAME:$IMAGE_TAG"
+
+      - name: Login in GHCR
+        env:
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          printf '%s' "$GHCR_TOKEN" |
+            docker login ghcr.io -u "$GHCR_USER" --password-stdin
+
+      - name: Push image in GHCR
+        run: docker push "$IMAGE_NAME:$IMAGE_TAG"
+
+  deploy:
+    needs: publish
+    runs-on: ubuntu-latest
+
+    env:
+      BACKEND_IMAGE: ghcr.io/${{ github.repository }}:sha-${{ github.event.workflow_run.head_sha }}
+
+    steps:
+      - name: deploy
+        uses: appleboy/ssh-action@v1
+        env:
+          POSTGRES_MIGRATION_PASSWORD: ${{ secrets.POSTGRES_MIGRATION_PASSWORD }}
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          fingerprint: ${{ vars.SSH_HOST_FINGERPRINT }}
+          envs: BACKEND_IMAGE,POSTGRES_MIGRATION_PASSWORD
+          command_timeout: 10m
+          script: |
+            set -eu
+            : "${POSTGRES_MIGRATION_PASSWORD:?Set the POSTGRES_MIGRATION_PASSWORD Actions secret}"
+
+            cd /opt/skipper/
+
+            exec 9>>/opt/skipper/.deploy.lock
+            flock -w 120 9
+
+            export BACKEND_IMAGE="${BACKEND_IMAGE:?BACKEND_IMAGE UNDEFINED}"
+
+            trap 'if [ "$?" -ne 0 ]; then
+              docker compose ps -a || true
+              docker compose logs --tail=100 skipper_backend postgres || true
+            fi' EXIT
+
+            docker compose config --quiet
+
+            docker pull "$BACKEND_IMAGE"
+            docker compose up -d --no-deps --no-recreate --wait --wait-timeout 90 postgres
+            DB_USER=postgres DB_PASS="$POSTGRES_MIGRATION_PASSWORD" \
+              docker compose run --rm --no-deps -T \
+                -e DB_USER -e DB_PASS --entrypoint /app/migrate skipper_backend
+            unset POSTGRES_MIGRATION_PASSWORD
+
+            grants=$(docker compose run --rm --no-deps -T --entrypoint cat \
+              skipper_backend /app/grant_backend_access.sql)
+            printf '%s\n' "$grants" | docker compose exec -T postgres sh -ec '
+              exec psql -X --set ON_ERROR_STOP=1 --single-transaction --file=- \
+                --set "database=$POSTGRES_DB" --username "$POSTGRES_USER" --dbname "$POSTGRES_DB"
+            '
+
+            sed -i "s|^BACKEND_IMAGE=.*|BACKEND_IMAGE=$BACKEND_IMAGE|" .env
+            docker compose up -d --no-deps skipper_backend
+
+            deadline=$(($(date +%s) + 120))
+
+            while [ "$(date +%s)" -lt "$deadline" ]; do
+              status=$(docker inspect --format '{{.State.Status}}' skipper-backend)
+
+              echo "Status: $status"
+
+              if [ "$status" = "exited" ] || [ "$status" = "dead" ]; then
+                echo "Deploy failed: container has stopped"
+                exit 1
+              fi
+
+              if [ "$status" = "running" ]; then
+                if curl --fail --silent --max-time 3 \
+                  http://127.0.0.1:8001/health --output /dev/null; then
+                  echo "Deploy success"
+                  exit 0
+                fi
+              fi
+
+              sleep 3
+            done
+
+            echo "Deploy failed: timed out"
+            exit 1
