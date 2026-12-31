@@ -1,0 +1,78 @@
+﻿@use "../../../global/variables" as *;
+@use "../../../global/mixins" as *;
+
+.faq__item {
+  border-bottom: 1px solid $find-expert-card-border;
+  list-style: none;
+
+  &:first-child {
+    border-top: 1px solid $find-expert-card-border;
+  }
+}
+
+.faq__question {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  width: 100%;
+  padding: 24px 0;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+  transition: opacity 0.2s ease;
+
+  &:hover {
+    .faq__question-text {
+      color: $hero-accent;
+    }
+  }
+
+  @include vp-768 {
+    padding: 20px 0;
+    gap: 16px;
+  }
+}
+
+.faq__question-text {
+  font-family: $font-family-heading;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: $black;
+
+  @include vp-768 {
+    font-size: 16px;
+  }
+}
+
+/* ===== Иконка «вверх» / «вниз» ===== */
+.faq__icon {
+  flex-shrink: 0;
+  color: $hero-accent;
+  transition: color 0.2s ease;
+}
+
+/* ===== Ответ ===== */
+.faq__answer {
+  padding: 0 0 24px;
+
+  @include vp-768 {
+    padding: 0 0 20px;
+  }
+}
+
+.faq__answer-text {
+  margin: 0;
+  max-width: 640px;
+  font-family: $font-family-base;
+  font-size: 16px;
+  line-height: 1.6;
+  color: $color-text-muted;
+
+  @include vp-768 {
+    font-size: 15px;
+  }
+}

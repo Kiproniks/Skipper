@@ -1,0 +1,176 @@
+import { useState } from "react";
+import { toast } from "sonner";
+
+import { ServiceForm } from "./ServiceForm/ServiceForm";
+import type { PublicProfileService } from "../../../api/profile";
+import {
+  deleteMyService,
+  getMyServiceDeleteErrorMessage,
+  getMyServices,
+  getMyServicesErrorMessage,
+} from "../../../api/profile";
+import { ServiceCard } from "../../../components/domain/ServiceCard/ServiceCard";
+import { ConfirmModal } from "../../../components/ui/ConfirmModal/ConfirmModal";
+import { ContentBlock } from "../../../components/ui/ContentBlock/ContentBlock";
+import { MainActiveButton } from "../../../components/ui/FormButtons";
+import { Loader } from "../../../components/ui/Loader/Loader";
+import { DescriptionElem } from "../../../components/ui/TextElem/Description/DescriptionElem";
+import { TitleElem } from "../../../components/ui/TextElem/Title/TitleElem";
+import { useAsyncData } from "../../../hooks/useAsyncData";
+import "./ServicesTab.scss";
+
+export const ServicesTab = () => {
+  const {
+    data: services = [],
+    setData: setServices,
+    isLoading,
+    error,
+    reload,
+  } = useAsyncData(getMyServices, {
+    getErrorMessage: getMyServicesErrorMessage,
+  });
+  const [isFormOpen, setIsFormOpen] = useState(false);
+  const [editingService, setEditingService] =
+    useState<PublicProfileService | null>(null);
+  const [serviceToDelete, setServiceToDelete] =
+    useState<PublicProfileService | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  const handleRetry = () => {
+    void reload();
+  };
+
+  const openCreateForm = () => {
+    setEditingService(null);
+    setIsFormOpen(true);
+  };
+
+  const openEditForm = (service: PublicProfileService) => {
+    setEditingService(service);
+    setIsFormOpen(true);
+  };
+
+  const closeForm = () => {
+    setIsFormOpen(false);
+    setEditingService(null);
+  };
+
+  const handleSaved = (savedService: PublicProfileService) => {
+    setServices((prev) => {
+      const current = prev ?? [];
+      const exists = current.some((service) => service.id === savedService.id);
+
+      return exists
+        ? current.map((service) =>
+            service.id === savedService.id ? savedService : service,
+          )
+        : [...current, savedService];
+    });
+    closeForm();
+  };
+
+  const handleDelete = (service: PublicProfileService) => {
+    setServiceToDelete(service);
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!serviceToDelete || isDeleting) return;
+
+    setIsDeleting(true);
+
+    try {
+      await deleteMyService(serviceToDelete.id);
+      setServices((prev) =>
+        (prev ?? []).filter((item) => item.id !== serviceToDelete.id),
+      );
+      toast.success("Услуга удалена");
+      setServiceToDelete(null);
+    } catch (deleteError) {
+      toast.error(getMyServiceDeleteErrorMessage(deleteError));
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  return (
+    <div className="profile-services-page">
+      <div className="profile-page-head profile-page-head--with-action">
+        <TitleElem level={2} className="profile-page-head__title">
+          Услуги
+        </TitleElem>
+
+        <MainActiveButton onClick={openCreateForm}>
+          Добавить услугу
+        </MainActiveButton>
+      </div>
+
+      {isFormOpen ? (
+        <ServiceForm
+          service={editingService ?? undefined}
+          onCancel={closeForm}
+          onSaved={handleSaved}
+        />
+      ) : (
+        <>
+          {isLoading && (
+            <ContentBlock className="profile-services-page__state">
+              <Loader label="Загружаем услуги…" variant="inline" />
+            </ContentBlock>
+          )}
+
+          {!isLoading && error && (
+            <ContentBlock className="profile-services-page__state" role="alert">
+              <DescriptionElem className="profile-services-page__state-text">
+                {error}
+              </DescriptionElem>
+              <MainActiveButton onClick={handleRetry}>
+                Повторить
+              </MainActiveButton>
+            </ContentBlock>
+          )}
+
+          {!isLoading && !error && services.length === 0 && (
+            <ContentBlock className="profile-services-page__empty">
+              <TitleElem level={2} className="profile-block__title">
+                Услуг пока нет
+              </TitleElem>
+
+              <DescriptionElem className="profile-services-page__empty-text">
+                Добавьте первую услугу, чтобы клиенты могли записаться к вам на
+                консультацию.
+              </DescriptionElem>
+            </ContentBlock>
+          )}
+
+          {!isLoading && !error && services.length > 0 && (
+            <div className="profile-services-page__list">
+              {services.map((service) => (
+                <ServiceCard
+                  key={service.id}
+                  service={service}
+                  onEdit={openEditForm}
+                  onDelete={handleDelete}
+                />
+              ))}
+            </div>
+          )}
+        </>
+      )}
+
+      {serviceToDelete && (
+        <ConfirmModal
+          title="Удалить услугу?"
+          description={`Услуга «${serviceToDelete.title}» будет удалена без возможности восстановления.`}
+          confirmLabel="Удалить"
+          pendingLabel="Удаление..."
+          tone="danger"
+          isSubmitting={isDeleting}
+          onClose={() => {
+            if (!isDeleting) setServiceToDelete(null);
+          }}
+          onConfirm={() => void handleConfirmDelete()}
+        />
+      )}
+    </div>
+  );
+};

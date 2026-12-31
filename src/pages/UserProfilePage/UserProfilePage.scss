@@ -1,0 +1,7 @@
+@use "../../global/variables" as *;
+
+.user-profile-page__not-found {
+  margin: 0;
+  font-size: 16px;
+  color: $color-text-muted;
+}

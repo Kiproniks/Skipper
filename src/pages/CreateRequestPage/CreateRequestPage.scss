@@ -1,0 +1,207 @@
+@use "../../global/mixins" as *;
+@use "../../global/variables" as *;
+
+.create-request {
+  padding: $page-top-gap 0 64px;
+
+  &__wrapper {
+    max-width: 720px;
+    margin: 0 auto;
+  }
+
+  &__title {
+    margin-bottom: 12px;
+    text-align: center;
+  }
+
+  &__lead {
+    margin: 0 0 28px;
+    color: $color-text-muted;
+    text-align: center;
+  }
+
+  &__form {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding: 24px;
+    background-color: $white;
+    border: 1px solid $border-bottom-header;
+    border-radius: 16px;
+  }
+
+  &__field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  &__label {
+    font-size: 14px;
+    font-weight: 500;
+    color: $black;
+  }
+
+  &__input {
+    width: 100%;
+    padding: 11px 12px;
+    font-family: inherit;
+    font-size: 14px;
+    line-height: 20px;
+    color: $input-text-color;
+    background-color: $white;
+    border: 1px solid $input-field-border-color;
+    border-radius: 8px;
+
+    &::placeholder {
+      color: $input-placeholder-color;
+    }
+
+    &:focus-visible {
+      outline: 2px solid $hero-accent;
+      outline-offset: 1px;
+      border-color: $hero-accent;
+    }
+
+    &:disabled {
+      color: $color-disabled;
+      background-color: $color-surface-muted;
+      cursor: not-allowed;
+    }
+
+    &[aria-invalid="true"] {
+      border-color: $input-field-error-border-color;
+      background-color: $input-field-error-bc;
+    }
+
+    &[type="number"] {
+      appearance: textfield;
+      -moz-appearance: textfield;
+
+      &::-webkit-outer-spin-button,
+      &::-webkit-inner-spin-button {
+        margin: 0;
+        -webkit-appearance: none;
+      }
+    }
+  }
+
+  &__deadline-row {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+
+    .create-request__input {
+      flex: 0 0 auto;
+      width: auto;
+      max-width: 100%;
+      min-width: 0;
+    }
+  }
+
+  &__checkbox {
+    display: inline-flex;
+    flex-shrink: 0;
+    gap: 8px;
+    align-items: center;
+    font-size: 13px;
+    line-height: 18px;
+    color: $black;
+    white-space: nowrap;
+    cursor: pointer;
+
+    input {
+      width: 18px;
+      height: 18px;
+      accent-color: $hero-accent;
+      cursor: pointer;
+    }
+  }
+
+  &__budget-row {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+
+    .create-request__input {
+      flex: 0 0 auto;
+      width: 220px;
+      max-width: 100%;
+      min-width: 0;
+    }
+  }
+
+  &__budget-field {
+    display: flex;
+    flex: 1 1 160px;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  &__budget-label {
+    font-size: 12px;
+    line-height: 16px;
+    color: $color-text-muted;
+  }
+
+  &__budget-row .create-request__checkbox {
+    align-self: center;
+    margin-top: 0;
+  }
+
+  @include vp-560 {
+    &__deadline-row {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+
+    &__checkbox {
+      white-space: normal;
+    }
+
+    &__budget-row {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    &__budget-row .create-request__input {
+      width: 100%;
+    }
+
+    &__budget-field {
+      flex: none;
+    }
+
+    &__budget-row .create-request__checkbox {
+      align-self: flex-start;
+      margin-top: 0;
+    }
+  }
+
+  &__hint {
+    font-size: 12px;
+    line-height: 16px;
+    color: $color-text-muted;
+  }
+
+  &__error {
+    font-size: 12px;
+    line-height: 16px;
+    color: $error-color;
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 6px;
+  }
+
+  &__note {
+    margin: 0;
+    font-size: 13px;
+    color: $color-text-muted;
+  }
+}

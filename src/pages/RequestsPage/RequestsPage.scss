@@ -1,0 +1,108 @@
+@use "../../global/mixins" as *;
+@use "../../global/variables" as *;
+
+.requests-page {
+  padding: 0;
+
+  &__wrapper {
+    width: 100%;
+    max-width: 920px;
+
+    &--full-width {
+      max-width: none;
+    }
+  }
+
+  &__head {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+  }
+
+  &__title {
+    margin: 0;
+    font-size: 38px;
+    line-height: 42px;
+  }
+
+  &__empty {
+    padding: 28px 30px;
+    background-color: $white;
+    border: 1px solid $border-bottom-header;
+    border-radius: 20px;
+    box-shadow: 0 2px 8px rgba(15, 23, 41, 0.04);
+  }
+
+  &__empty-title {
+    margin: 0 0 8px;
+    font-size: 24px;
+    line-height: 30px;
+  }
+
+  &__empty-text {
+    max-width: 620px;
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.55;
+    color: $color-text-muted;
+  }
+
+  &__search {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 18px;
+    padding: 0 14px;
+    background-color: $white;
+    border: 1px solid $color-border-input;
+    border-radius: 10px;
+    transition:
+      border-color 0.2s ease,
+      box-shadow 0.2s ease;
+
+    &:focus-within {
+      border-color: $hero-accent;
+      box-shadow: 0 0 0 3px rgba(30, 79, 216, 0.1);
+    }
+  }
+
+  &__search-icon {
+    flex-shrink: 0;
+    color: $color-text-muted;
+  }
+
+  &__search-input {
+    width: 100%;
+    min-height: 42px;
+    padding: 10px 0;
+    font-family: $font-family-base;
+    font-size: 14px;
+    line-height: 20px;
+    color: $input-text-color;
+    background: transparent;
+    border: none;
+    outline: none;
+
+    &::placeholder {
+      color: $input-placeholder-color;
+    }
+  }
+
+  @include vp-560 {
+    &__head {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+
+    &__head .form-button {
+      width: 100%;
+    }
+
+    &__title {
+      font-size: 30px;
+      line-height: 34px;
+    }
+  }
+}

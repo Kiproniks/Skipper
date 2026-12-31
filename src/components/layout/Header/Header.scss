@@ -1,0 +1,440 @@
+// Импортируем миксины (укажите правильный путь к файлу с миксинами, если он отличается)
+@use "../../../global/variables" as *;
+@use "../../../global/mixins" as *;
+
+.header {
+  padding: 10px 0;
+  position: sticky;
+  z-index: 10;
+  top: 0;
+  width: 100%;
+  min-height: 70px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background-color: $header-bc;
+  box-sizing: border-box;
+  border-bottom: 1px solid $border-bottom-header;
+
+  .container {
+    width: 100%;
+  }
+
+  @include vp-900 {
+    transition: transform 0.3s ease;
+
+    &--hidden {
+      transform: translateY(-100%);
+    }
+  }
+}
+
+.nav-menu {
+  display: grid;
+  // На десктопе делим на 2 колонки: логотип слева, меню справа
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  justify-content: space-between;
+  gap: 80px;
+  width: 100%;
+
+  @media (min-width: 901px) {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 24px;
+  }
+
+  &__logo-link {
+    display: block;
+    justify-self: start;
+  }
+
+  &__logo {
+    // Соотношение сторон логотипа 126.6 × 36 — без пустых полей по бокам
+    width: 169px;
+    height: 48px;
+    flex-shrink: 0;
+    display: block;
+
+    // Плавное уменьшение логотипа на мобильных через миксин
+    @include vp-768 {
+      width: 160px;
+      height: auto;
+    }
+  }
+
+  // Общий контейнер для ссылок и кнопки
+  &__mobile-wrapper {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+
+    // Трансформируем контейнер в выпадающую панель на мобильных
+    @include vp-900 {
+      position: fixed;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      right: auto;
+      z-index: 20;
+      width: min(85vw, 360px);
+      overflow-y: auto;
+      background-color: $header-bc;
+      border-right: 1px solid $border-bottom-header;
+      border-bottom: 1px solid $border-bottom-header;
+      border-radius: 0 0 16px 0;
+      box-shadow: 10px 14px 30px rgba(15, 23, 41, 0.16);
+      flex-direction: column;
+      align-items: stretch;
+      justify-content: flex-start;
+      gap: 20px;
+      padding: 24px 20px;
+      box-sizing: border-box;
+
+      // Выезжает слева
+      opacity: 0;
+      visibility: hidden;
+      transform: translateX(-100%);
+      transition:
+        opacity 0.3s ease,
+        transform 0.3s ease,
+        visibility 0.3s ease;
+
+      &--open {
+        opacity: 1;
+        visibility: visible;
+        transform: translateX(0);
+      }
+    }
+  }
+
+  &__overlay {
+    display: none;
+
+    @include vp-900 {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      z-index: 19;
+      display: block;
+      width: 100%;
+      height: auto;
+      padding: 0;
+      background-color: rgba(15, 23, 41, 0.34);
+      border: none;
+      cursor: pointer;
+    }
+  }
+
+  &__mobile-head {
+    display: none;
+
+    @include vp-900 {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      min-height: 48px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid $border-bottom-header;
+    }
+  }
+
+  &__mobile-close {
+    display: none;
+
+    @include vp-900 {
+      position: absolute;
+      top: 0;
+      right: -16px;
+      bottom: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 44px;
+      padding: 0;
+      color: $header-text;
+      background: none;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background-color 0.2s ease;
+
+      &:hover {
+        background-color: $header-bc-hover;
+      }
+
+      &:focus-visible {
+        outline: 2px solid $hero-accent;
+        outline-offset: 2px;
+      }
+    }
+  }
+
+  &__mobile-logo {
+    display: none;
+
+    @include vp-900 {
+      display: flex;
+      justify-content: center;
+      width: 100%;
+      flex-shrink: 0;
+    }
+  }
+
+  &__mobile-logo-image {
+    display: block;
+    width: 160px;
+    height: auto;
+  }
+
+  &__links {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 10px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    flex-wrap: wrap;
+
+    @include vp-900 {
+      flex-direction: column;
+      align-items: stretch;
+      width: 100%;
+      gap: 10px;
+      margin: 0;
+    }
+  }
+
+  &__item {
+    margin: 0;
+    padding: 0;
+
+    &--mobile-only {
+      display: none;
+
+      @include vp-900 {
+        display: block;
+      }
+    }
+  }
+
+  &__text {
+    display: inline-block;
+    color: $header-text;
+    font-size: 20px;
+    line-height: 24px;
+    font-weight: 500;
+    padding: 8px 12px;
+    border-radius: 8px;
+    text-decoration: none;
+    white-space: nowrap;
+    transition:
+      background-color 0.3s ease,
+      color 0.3s ease;
+
+    @media (hover: hover) {
+      &:hover {
+        background-color: $header-bc-hover;
+      }
+    }
+
+    &--active {
+      font-weight: 700;
+    }
+
+    @include vp-900 {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      width: 100%;
+      padding: 12px;
+      font-size: 20px;
+      text-align: left;
+    }
+
+    &--logout {
+      width: 100%;
+      font-family: $font-family-base;
+      color: $error-color;
+      text-align: left;
+      background: none;
+      border: none;
+      cursor: pointer;
+    }
+  }
+
+  &__label {
+    display: inline-grid;
+    align-items: center;
+  }
+
+  &__label-text,
+  &__label-ghost {
+    grid-area: 1 / 1;
+    white-space: nowrap;
+  }
+
+  &__label-ghost {
+    font-weight: 700;
+    visibility: hidden;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  &__badge {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 20px;
+    margin-left: 6px;
+    padding: 0 6px;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 20px;
+    color: $white;
+    vertical-align: middle;
+    background-color: $hero-accent;
+    border-radius: 999px;
+  }
+
+  &__icon {
+    display: none;
+    flex-shrink: 0;
+
+    @include vp-900 {
+      display: block;
+    }
+  }
+
+  &__actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    justify-self: end;
+
+    @include vp-900 {
+      display: none;
+    }
+  }
+
+  &__user-button {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    max-width: none;
+    padding: 4px;
+    font-family: $font-family-base;
+    color: $header-text;
+    background-color: transparent;
+    border: 0;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+
+    &:hover {
+      background-color: $header-bc-hover;
+    }
+
+    &:focus-visible {
+      outline: 2px solid $hero-accent;
+      outline-offset: 2px;
+    }
+
+    &--desktop {
+      @include vp-900 {
+        display: none;
+      }
+    }
+  }
+
+  &__button.form-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 138px;
+    min-width: 0;
+    height: 32px;
+    padding: 6px 10px;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 20px;
+    color: $header-button-text;
+    background-color: $header-button-bc;
+    border: none;
+    border-radius: 8px;
+    white-space: nowrap;
+    transition: opacity 0.2s ease;
+    justify-self: end;
+
+    &:hover:not(:disabled) {
+      opacity: 0.9;
+      background-color: $header-button-bc;
+      border-color: transparent;
+    }
+
+    @include vp-900 {
+      align-self: center;
+      width: 68px;
+      padding: 6px 10px;
+    }
+  }
+
+  // Кнопка бургера (по умолчанию скрыта)
+  &__burger {
+    display: none;
+    background: none;
+    border: none;
+    cursor: pointer;
+    flex-direction: column;
+    justify-content: space-between;
+    width: 24px;
+    height: 18px;
+    padding: 0;
+    justify-self: end;
+    z-index: 11;
+
+    @include vp-900 {
+      display: flex; // Включаем на экранах до 900px
+    }
+
+    span {
+      display: block;
+      height: 2px;
+      width: 100%;
+      background-color: $header-text;
+      border-radius: 2px;
+      transition:
+        transform 0.3s ease,
+        opacity 0.3s ease;
+    }
+  }
+
+  // Изменяем сетку самого грида на мобильных устройствах
+  @include vp-900 {
+    gap: 30px;
+    grid-template-columns: 1fr auto; // Две колонки: Логотип и Бургер
+  }
+}
+
+@media (min-width: 901px) {
+  .nav-menu__mobile-wrapper {
+    display: contents;
+  }
+
+  .nav-menu__links {
+    justify-self: center;
+    justify-content: center;
+  }
+
+  .nav-menu__user-button,
+  .nav-menu__button {
+    justify-self: end;
+  }
+}

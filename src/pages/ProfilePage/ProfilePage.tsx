@@ -1,0 +1,155 @@
+import { RiLogoutBoxRLine } from "react-icons/ri";
+import { useLocation, useNavigate, useSearchParams } from "react-router";
+
+import { PROFILE_TABS } from "./consts";
+import { ProfileAccountTab } from "./ProfileAccountTab";
+import { ProfileMentorshipTab } from "./ProfileMentorshipTab";
+import { ProfileOverviewTab } from "./ProfileOverviewTab";
+import type { ProfileLocationState, ProfileTab } from "./types";
+import { useProfileAvatar } from "./useProfileAvatar";
+import { getUserProfile, type PublicProfile } from "../../api/profile";
+import { SidebarPageLayout } from "../../components/layout/SidebarPageLayout/SidebarPageLayout";
+import { ROUTES } from "../../constants/routes";
+import { useAsyncData } from "../../hooks/useAsyncData";
+import { useAuth } from "../../hooks/useAuth";
+import { NotificationsSection } from "../../modules/ProfileNotifications";
+import { MyReportsSection } from "../../modules/ProfileReports/MyReportsSection";
+import { SessionsSection } from "../../modules/ProfileSessions";
+import { UserRole } from "../../types/user";
+import { formatPersonName } from "../../utils/formatters";
+import "./ProfilePage.scss";
+
+export const ProfilePage = () => {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
+  const isAdmin = user?.role === UserRole.ADMIN;
+  const profileTabs = isAdmin
+    ? PROFILE_TABS.filter(
+        ({ id }) =>
+          id !== "mentorship" && id !== "notifications" && id !== "reports",
+      )
+    : PROFILE_TABS;
+  const requestedTab = searchParams.get("tab");
+  const stateTab = (location.state as ProfileLocationState | null)?.profileTab;
+  const activeTab: ProfileTab = profileTabs.some(
+    ({ id }) => id === requestedTab,
+  )
+    ? (requestedTab as ProfileTab)
+    : profileTabs.some(({ id }) => id === stateTab)
+      ? (stateTab as ProfileTab)
+      : "overview";
+  const canLoadOwnPublicProfile =
+    user?.role === UserRole.MENTOR && activeTab === "overview";
+  const { data: ownPublicProfile = null } = useAsyncData(
+    () => (user ? getUserProfile(user.id) : Promise.resolve(null)),
+    {
+      enabled: canLoadOwnPublicProfile,
+      initialData: null,
+      requestKey: `${user?.id ?? "none"}:${activeTab}`,
+      errorMessage: "Не удалось загрузить профиль",
+    },
+  );
+  const { avatarOverride, fileInputRef, handleFileChange, handleDeleteAvatar } =
+    useProfileAvatar();
+  const isMentee = user?.role === UserRole.MENTEE;
+
+  const mentorProfile =
+    user?.role === UserRole.MENTOR
+      ? (ownPublicProfile?.mentor_profile ?? null)
+      : null;
+
+  const publicProfile: PublicProfile = {
+    id: user?.id ?? 0,
+    name: user?.name ?? "",
+    last_name: user?.last_name ?? "",
+    contacts:
+      ownPublicProfile?.mentor_profile?.contacts ??
+      ownPublicProfile?.contacts ??
+      null,
+    avatar_url: user?.avatar_url ?? ownPublicProfile?.avatar_url ?? null,
+    is_online: ownPublicProfile?.is_online,
+    last_seen_at: ownPublicProfile?.last_seen_at,
+    mentor_profile: mentorProfile,
+  };
+
+  const authName = formatPersonName(user?.name, user?.last_name);
+  const publicName = formatPersonName(
+    publicProfile.name,
+    publicProfile.last_name,
+  );
+  const displayName = authName || publicName || "Пользователь Skipper";
+  const avatarPreview =
+    avatarOverride || publicProfile.avatar_url || user?.avatar_url || null;
+
+  const handleTabChange = (tab: ProfileTab) => {
+    navigate(
+      tab === "overview" ? ROUTES.profile : `${ROUTES.profile}?tab=${tab}`,
+      { replace: true },
+    );
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const handleLogout = async () => {
+    try {
+      await logout();
+    } catch {
+      // AuthProvider уже очищает пользователя, даже если запрос logout упал
+    } finally {
+      navigate(ROUTES.home);
+    }
+  };
+
+  return (
+    <SidebarPageLayout
+      ariaLabel="Разделы профиля"
+      navAriaLabel="Навигация по профилю"
+      items={profileTabs}
+      activeId={activeTab}
+      onSelect={handleTabChange}
+      footer={
+        <button
+          type="button"
+          className="sidebar-menu__item sidebar-menu__item--danger"
+          onClick={() => void handleLogout()}
+        >
+          <RiLogoutBoxRLine size={18} aria-hidden="true" />
+          <span>Выйти</span>
+        </button>
+      }
+    >
+      {activeTab === "overview" && (
+        <ProfileOverviewTab
+          profile={publicProfile}
+          reviews={mentorProfile?.reviews ?? []}
+          displayName={displayName}
+          avatarSrc={avatarPreview}
+          onAvatarChange={() => fileInputRef.current?.click()}
+          onAvatarDelete={handleDeleteAvatar}
+          onBecomeMentor={
+            isMentee ? () => navigate(ROUTES.mentorApplication) : undefined
+          }
+        />
+      )}
+
+      {!isAdmin && activeTab === "mentorship" && <ProfileMentorshipTab />}
+
+      {!isAdmin && activeTab === "reports" && <MyReportsSection />}
+
+      {activeTab === "account" && <ProfileAccountTab />}
+
+      {activeTab === "notifications" && <NotificationsSection />}
+
+      {activeTab === "sessions" && <SessionsSection />}
+
+      <input
+        type="file"
+        accept="image/jpeg,image/png"
+        ref={fileInputRef}
+        onChange={handleFileChange}
+        className="visually-hidden"
+      />
+    </SidebarPageLayout>
+  );
+};

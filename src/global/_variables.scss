@@ -1,0 +1,180 @@
+/* ============================================
+   BASE
+   ============================================ */
+
+// Breakpoints
+$vp-mobile: 500px;
+$vp-mobile-sm: 560px;
+$vp-mobile-lg: 700px;
+$vp-tablet: 768px;
+$vp-tablet-wide: 900px;
+$vp-desktop: 1024px;
+$vp-desktop-md: 1200px;
+$vp-desktop-lg: 1304px;
+$vp-desktop-xl: 1320px;
+
+// Colors
+$white: #ffffff;
+$black: #000000;
+$color-text-muted: #5c5a5a;
+$main-color: #f9fafbf2;
+
+// Fonts
+$font-family-base: "Inter Variable", sans-serif;
+$font-family-heading: "Space Grotesk Variable", sans-serif;
+
+// Semantic colors
+$color-accent-soft: #c7d2fe;
+$color-accent-soft-bg: #f2f6fc;
+$color-border-muted: #f0f0f0;
+$color-border-input: #dfe5ee;
+$color-surface-muted: #f7f9fc;
+$color-link-muted: #4b6a9a;
+$messenger-message-status-read: #d3e5ff;
+$color-blue-soft: #78a1e6;
+$color-text-secondary: #4d5663;
+$color-success: #1d7a4a;
+$color-error-soft: #f6c9c9;
+$color-rating-star-muted: #dce3ec;
+$color-online: #35c46a;
+$color-text-body: #3d4652;
+$color-surface: #f8fafc;
+$color-disabled: #c3ccd9;
+$color-danger: #e53935;
+$color-edit-bg: #2b2f3a;
+$color-avatar-placeholder-bg: #e9eef5;
+$color-avatar-placeholder: #8b98a8;
+$color-chip-text: #2c4a77;
+$color-chip-border: #dbe6f7;
+$color-neutral: #a8a9aa;
+$color-neutral-light: #c0c1c2;
+$color-border: #ccc;
+$color-border-focus: #7d7d7d;
+$color-link: #891311;
+$color-sidebar-bg: #1e2735;
+$color-sidebar-muted: #8fa0b5;
+$color-sidebar-text: #b9c6d6;
+$color-switch-border: #cfd8e5;
+$color-warning-border: #f5d48a;
+$color-success-bg: #e9f8ef;
+$color-success-border: #b7e4c9;
+$color-error-text: #b42318;
+
+/* ============================================
+   LAYOUT
+   ============================================ */
+
+// Layout
+$header-height: 70px;
+$page-top-gap: 30px;
+
+// Header
+$header-text: #0f1729e6;
+$header-bc: #f9fafb;
+$header-bc-hover: #e6ebef;
+$border-bottom-header: #e1e7ef;
+
+$header-button-bc: #1e4fd8;
+$header-button-text: $white;
+
+/* ============================================
+   MAIN PAGE
+   ============================================ */
+
+// Hero
+$hero-accent: #1e4fd8;
+$hero-accent-hover: #163fb0;
+$hero-example-bg: #eef2ff;
+$hero-example-border: #c7d2fe;
+
+// find-expert-card
+$find-expert-card-border: #e5e9f0;
+$find-expert-card-shadow: 0 4px 16px rgba(15, 23, 41, 0.06);
+$find-expert-card-shadow-hover: 0 8px 24px rgba(15, 23, 41, 0.08);
+$find-expert-card-shadow-accent: 0 8px 24px rgba(30, 79, 216, 0.2);
+$find-expert-card-shadow-accent-hover: 0 12px 32px rgba(30, 79, 216, 0.25);
+
+// find-expert-card - accent
+$find-expert-card-accent-label: #c7d2fe;
+$find-expert-card-accent-text: #e0e7ff;
+
+// process
+$process-step-border: #c0cfe8;
+$process-step-number: $hero-accent;
+
+// becomeExpert
+$become-expert-bc: #34538f;
+$become-expert-lead: #c7d2fe;
+$become-expert-btn-text: #1a2b4a;
+$become-expert-card-border: #ffffff40;
+$become-expert-step-number: #93b4f5;
+$become-expert-step-text: #c7d2fe;
+$become-expert-note: #a3b8e8;
+
+/* ============================================
+   FORMS
+   ============================================ */
+
+// Base inputs
+$input-field-border-color: #f0f0f0;
+$input-text-color: #343033;
+$input-placeholder-color: #bfbfbf;
+
+// Errors
+$input-field-error-bc: #fff5f5;
+$input-field-error-border-color: #d92d20;
+$error-color: #d92d20;
+
+/* ============================================
+   AUTH
+   ============================================ */
+
+// Wrapper
+$auth-wrapper-bc: $white;
+$auth-icon-bc: #ecf0f3;
+$auth-icon-color: $black;
+
+// Toggle
+$auth-toggle-bc: #f0f0f0;
+$auth-toggle-slider-bc: $white;
+$auth-toggle-text: $color-text-muted;
+$auth-toggle-text-active: $black;
+
+// Fields
+$auth-field-bc: $white;
+$auth-field-border: #f0f0f0;
+$auth-field-text: $black;
+$auth-field-placeholder: $color-text-muted;
+$auth-field-icon: $color-text-muted;
+
+// Button
+$auth-btn-bc: $black;
+$auth-btn-text: $white;
+$auth-error-color: #d92d20;
+
+/* ============================================
+   CATALOG
+   ============================================ */
+
+// Mentor card
+$mentor-card-border: $border-bottom-header;
+$mentor-card-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+$mentor-card-shadow-hover: 0 8px 24px rgba(15, 23, 41, 0.08);
+$mentor-card-avatar-bg: #eef2f7;
+$mentor-card-chip-bg: #f4f6fa;
+$mentor-card-chip-border: #e4e9f1;
+$mentor-card-rating-bg: #fff4d6;
+$mentor-card-rating-text: #7a4b00;
+$mentor-card-rating-icon: #f5a623;
+$mentor-card-works-icon: #e8a33d;
+
+/* ============================================
+   SKILL BUTTONS
+   ============================================ */
+
+$skill-default-bg: #ccbff1;
+$skill-default-border: #9a8fb8;
+$skill-confirmed-bg: #8dd59e;
+$skill-confirmed-border: #7aa985;
+$skill-rejected-bg: #f9b5ba;
+$skill-rejected-border: #e5a1a8;

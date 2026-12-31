@@ -1,0 +1,86 @@
+@use "./variables" as *;
+
+@mixin vp-500 {
+  @media (max-width: $vp-mobile) {
+    @content;
+  }
+}
+
+@mixin vp-560 {
+  @media (max-width: $vp-mobile-sm) {
+    @content;
+  }
+}
+
+@mixin vp-700 {
+  @media (max-width: $vp-mobile-lg) {
+    @content;
+  }
+}
+
+@mixin vp-768 {
+  @media (max-width: $vp-tablet) {
+    @content;
+  }
+}
+
+@mixin vp-900 {
+  @media (max-width: $vp-tablet-wide) {
+    @content;
+  }
+}
+
+@mixin vp-1024 {
+  @media (max-width: $vp-desktop) {
+    @content;
+  }
+}
+
+@mixin vp-1200 {
+  @media (max-width: $vp-desktop-md) {
+    @content;
+  }
+}
+
+@mixin vp-1304 {
+  @media (max-width: $vp-desktop-lg) {
+    @content;
+  }
+}
+
+@mixin min-1320 {
+  @media (min-width: $vp-desktop-xl) {
+    @content;
+  }
+}
+
+@mixin form-control(
+  $padding: 11px 14px,
+  $font-size: 15px,
+  $line-height: 1.4,
+  $radius: 10px,
+  $font-family: $font-family-base
+) {
+  width: 100%;
+  padding: $padding;
+  font-family: $font-family;
+  font-size: $font-size;
+  line-height: $line-height;
+  color: $input-text-color;
+  background-color: $white;
+  border: 1px solid $color-border-input;
+  border-radius: $radius;
+  outline: none;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+
+  &::placeholder {
+    color: $input-placeholder-color;
+  }
+
+  &:focus {
+    border-color: $hero-accent;
+    box-shadow: 0 0 0 3px rgba(30, 79, 216, 0.1);
+  }
+}

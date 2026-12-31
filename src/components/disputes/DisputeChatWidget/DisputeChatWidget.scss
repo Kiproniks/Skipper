@@ -1,0 +1,245 @@
+@use "../../../global/mixins" as *;
+@use "../../../global/variables" as *;
+
+.dispute-widget {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 90;
+
+  &__toggle {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 56px;
+    padding: 0;
+    color: $white;
+    background-color: $hero-accent;
+    border: none;
+    border-radius: 50%;
+    box-shadow: 0 10px 30px rgba(30, 79, 216, 0.35);
+    cursor: pointer;
+    transition:
+      transform 0.2s ease,
+      box-shadow 0.2s ease;
+
+    &:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 34px rgba(30, 79, 216, 0.42);
+    }
+
+    &:focus-visible {
+      outline: 2px solid $hero-accent;
+      outline-offset: 3px;
+    }
+  }
+
+  &__badge {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+    color: $white;
+    background-color: $color-danger;
+    border: 2px solid $white;
+    border-radius: 999px;
+  }
+
+  &__panel {
+    position: absolute;
+    right: 0;
+    bottom: 72px;
+    display: flex;
+    flex-direction: column;
+    width: min(380px, calc(100vw - 32px));
+    max-height: min(620px, calc(100vh - 120px));
+    padding: 18px;
+    background-color: $white;
+    border: 1px solid $border-bottom-header;
+    border-radius: 18px;
+    box-shadow: 0 24px 70px rgba(15, 23, 41, 0.22);
+    overflow: hidden;
+  }
+
+  &__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  &__head-info {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  &__head-text {
+    min-width: 0;
+  }
+
+  &__title {
+    margin: 0;
+    font-family: $font-family-heading;
+    font-size: 20px;
+    line-height: 26px;
+    color: $black;
+  }
+
+  &__icon-button {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    color: $color-text-muted;
+    background: none;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+
+    &:hover {
+      color: $black;
+      background-color: $color-surface-muted;
+    }
+  }
+
+  &__back {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    margin-left: -4px;
+    padding: 0;
+    color: $color-text-muted;
+    background: none;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+
+    &:hover {
+      color: $black;
+      background-color: $color-surface-muted;
+    }
+  }
+
+  &__dispute-title {
+    display: block;
+    overflow: hidden;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 20px;
+    color: $black;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__status {
+    display: inline-flex;
+    flex-shrink: 0;
+    padding: 3px 8px;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 16px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+
+    &--open {
+      color: $color-success;
+      background-color: $color-success-bg;
+      border-color: $color-success-border;
+    }
+
+    &--closed {
+      color: $color-text-muted;
+      background-color: $white;
+      border-color: $border-bottom-header;
+    }
+  }
+
+  &__consultation-link {
+    padding: 0;
+    font-family: $font-family-base;
+    font-size: 12px;
+    line-height: 18px;
+    font-weight: 600;
+    color: $hero-accent;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    background: none;
+    border: none;
+    cursor: pointer;
+  }
+
+  &__list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    overflow-y: auto;
+  }
+
+  &__item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+    padding: 12px;
+    font-family: $font-family-base;
+    text-align: left;
+    background-color: $white;
+    border: 1px solid $border-bottom-header;
+    border-radius: 12px;
+    cursor: pointer;
+    transition:
+      border-color 0.2s ease,
+      background-color 0.2s ease;
+
+    &:hover {
+      background-color: $color-surface-muted;
+      border-color: $color-accent-soft;
+    }
+  }
+
+  &__item-title {
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 20px;
+    color: $black;
+  }
+
+  &__empty-chat {
+    margin: 12px 0;
+    font-size: 14px;
+    line-height: 1.5;
+    color: $color-text-muted;
+    text-align: center;
+  }
+
+  @include vp-560 {
+    right: 16px;
+    bottom: 16px;
+
+    &__panel {
+      right: 0;
+      bottom: 68px;
+      max-height: calc(100vh - 100px);
+    }
+  }
+}

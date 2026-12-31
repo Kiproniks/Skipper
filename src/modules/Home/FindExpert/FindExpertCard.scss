@@ -1,0 +1,143 @@
+﻿@use "../../../global/variables" as *;
+@use "../../../global/mixins" as *;
+
+.find-expert-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 40px 32px;
+  background-color: $white;
+  border: 1px solid $find-expert-card-border;
+  border-radius: 20px;
+  box-shadow: $find-expert-card-shadow;
+  transition:
+    box-shadow 0.2s ease,
+    transform 0.2s ease;
+
+  &:hover {
+    box-shadow: $find-expert-card-shadow-hover;
+    transform: translateY(-2px);
+  }
+
+  /* ===== Бейдж «Рекомендуем» ===== */
+  &__badge {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    display: inline-block;
+    padding: 4px 12px;
+    background-color: $hero-accent;
+    color: $white;
+    font-size: 14px;
+    font-weight: 700;
+    font-family: $font-family-base;
+    letter-spacing: 0.02em;
+    border-radius: 999px;
+    white-space: nowrap;
+    z-index: 1;
+
+    @include vp-768 {
+      padding: 3px 10px;
+      font-size: 12px;
+    }
+  }
+
+  /* ===== Акцентная карточка ===== */
+  &--accent {
+    background-color: $hero-accent;
+    border-color: $hero-accent;
+    box-shadow: $find-expert-card-shadow-accent;
+
+    &:hover {
+      box-shadow: $find-expert-card-shadow-accent-hover;
+    }
+
+    .find-expert-card__label {
+      color: $find-expert-card-accent-label;
+    }
+
+    .find-expert-card__title {
+      color: $white;
+    }
+
+    .find-expert-card__text {
+      color: $find-expert-card-accent-text;
+    }
+
+    .find-expert-card__btn {
+      background-color: $white;
+      color: $hero-accent;
+
+      &:hover {
+        background-color: $white;
+        opacity: 0.9;
+      }
+    }
+
+    .find-expert-card__badge {
+      background-color: $white;
+      color: $hero-accent;
+    }
+  }
+
+  /* ===== Элементы ===== */
+
+  &__title {
+    margin: 0 0 12px;
+    font-family: $font-family-heading;
+    font-size: 24px;
+    font-weight: 600;
+    line-height: 1.2;
+    color: $black;
+
+    @include vp-768 {
+      font-size: 20px;
+    }
+  }
+
+  &__text {
+    margin: 0 0 24px;
+    font-family: $font-family-base;
+    font-size: 16px;
+    line-height: 1.5;
+    color: $color-text-muted;
+
+    @include vp-768 {
+      font-size: 15px;
+    }
+  }
+
+  &__btn {
+    display: block;
+    margin-top: auto;
+    padding: 14px 24px;
+    background-color: $hero-accent;
+    color: $white;
+    font-size: 16px;
+    font-weight: 600;
+    font-family: inherit;
+    text-align: center;
+    text-decoration: none;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    transition:
+      background-color 0.2s ease,
+      transform 0.2s ease;
+
+    &:hover {
+      background-color: $hero-accent-hover;
+      transform: translateY(-1px);
+    }
+
+    &:focus-visible {
+      outline: 2px solid $hero-accent;
+      outline-offset: 3px;
+    }
+
+    @include vp-768 {
+      padding: 12px 20px;
+      font-size: 15px;
+    }
+  }
+}
