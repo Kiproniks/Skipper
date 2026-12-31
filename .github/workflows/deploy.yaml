@@ -1,0 +1,118 @@
+name: OpenAPI CI/CD
+
+on:
+  pull_request:
+    branches: [main]
+    paths: [openapi.yaml, .github/workflows/deploy.yaml]
+  push:
+    branches: [main]
+    paths: [openapi.yaml, .github/workflows/deploy.yaml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: openapi-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  openapi:
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout OpenAPI
+        uses: actions/checkout@v7
+        with:
+          # A queued run or a rerun should publish the current main.
+          ref: ${{ github.event_name == 'pull_request' && github.sha || 'main' }}
+          persist-credentials: false
+
+      - name: Validate OpenAPI
+        run: |
+          python3 -m venv "$RUNNER_TEMP/openapi-validator"
+          "$RUNNER_TEMP/openapi-validator/bin/pip" install openapi-spec-validator==0.9.0
+          "$RUNNER_TEMP/openapi-validator/bin/python" -m openapi_spec_validator openapi.yaml
+
+      - name: Deploy openapi.yaml over SSH
+        if: github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_HOST_FINGERPRINT: ${{ vars.SSH_HOST_FINGERPRINT }}
+          DOCS_DEPLOY_DIR: ${{ vars.DOCS_DEPLOY_DIR }}
+        run: |
+          : "${SSH_HOST:?Set the SSH_HOST secret}"
+          : "${SSH_USER:?Set the SSH_USER secret}"
+          : "${SSH_PRIVATE_KEY:?Set the SSH_PRIVATE_KEY secret}"
+          : "${SSH_HOST_FINGERPRINT:?Set the SSH_HOST_FINGERPRINT variable}"
+          if [[ "$DOCS_DEPLOY_DIR" != /* ]]; then
+            echo "DOCS_DEPLOY_DIR must be an absolute path on the server" >&2
+            exit 1
+          fi
+
+          umask 077
+          ssh_dir=$(mktemp -d)
+          trap 'rm -rf -- "$ssh_dir"' EXIT
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$ssh_dir/key"
+          # OpenSSH 9.8+ can include the server banner as a comment on stdout.
+          ssh-keyscan -T 10 -- "$SSH_HOST" |
+            sed '/^[[:space:]]*#/d; /^[[:space:]]*$/d' > "$ssh_dir/host_keys"
+          while IFS= read -r host_key; do
+            key_info=$(printf '%s\n' "$host_key" | ssh-keygen -l -E sha256 -f -)
+            read -r _ fingerprint _ <<< "$key_info"
+            if [[ "$fingerprint" == "$SSH_HOST_FINGERPRINT" ]]; then
+              printf '%s\n' "$host_key" > "$ssh_dir/known_hosts"
+              break
+            fi
+          done < "$ssh_dir/host_keys"
+
+          if [[ ! -s "$ssh_dir/known_hosts" ]]; then
+            echo "SSH host key does not match SSH_HOST_FINGERPRINT" >&2
+            exit 1
+          fi
+
+          expected_sha=$(sha256sum < openapi.yaml)
+          expected_sha=${expected_sha%% *}
+
+          deploy_script=$(cat <<'REMOTE'
+          set -eu
+          cd "$1"
+          if [ ! -f openapi.yaml ] || [ -L openapi.yaml ]; then
+            echo "Expected an existing regular openapi.yaml in $1" >&2
+            exit 1
+          fi
+
+          staged=$(mktemp .openapi.yaml.XXXXXXXX)
+          trap 'rm -f -- "$staged"' EXIT
+          trap 'exit 1' HUP INT TERM
+          cat > "$staged"
+
+          actual_sha=$(sha256sum < "$staged")
+          if [ "${actual_sha%% *}" != "$2" ]; then
+            echo "Uploaded openapi.yaml failed checksum verification" >&2
+            exit 1
+          fi
+
+          chgrp --reference=openapi.yaml "$staged"
+          chmod --reference=openapi.yaml "$staged"
+          mv -fT -- "$staged" openapi.yaml
+          REMOTE
+          )
+
+          quote_for_shell() {
+            printf "'"
+            printf '%s' "$1" | sed "s/'/'\\\\''/g"
+            printf "'"
+          }
+          ssh -F /dev/null -T -i "$ssh_dir/key" -l "$SSH_USER" \
+            -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -o "UserKnownHostsFile=$ssh_dir/known_hosts" -o GlobalKnownHostsFile=/dev/null \
+            -o ConnectTimeout=15 \
+            -- "$SSH_HOST" \
+            "sh -c $(quote_for_shell "$deploy_script") sh $(quote_for_shell "$DOCS_DEPLOY_DIR") $expected_sha" \
+            < openapi.yaml
